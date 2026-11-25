@@ -101,7 +101,7 @@
         }
         #reproductor-widget.abierto #reproductor-panel { max-width: 400px; opacity: 1; }
         audio { height: 28px; filter: invert(1) hue-rotate(180deg); }
-        #info-cancion { max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
+        #info-cancion { max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
 
         /* MODAL DE CONFIGURACIÓN */
         #config-modal {
@@ -238,7 +238,7 @@
     </div>
 
     <script>
-        var APP_VERSION = "V 4.9";
+        var APP_VERSION = "V 4.9.1";
 
         document.addEventListener("DOMContentLoaded", function() {
             var splashVersion = document.getElementById("splash-version-text");
@@ -428,19 +428,16 @@
             var nuevaMusica = document.getElementById('input-musica').value.trim();
 
             if (nuevaFoto) {
-                savedFotos = nuevaFoto;
-                localStorage.setItem('md_fotos_url', savedFotos);
-                aplicarRutaFotos(savedFotos);
+                localStorage.setItem('md_fotos_url', nuevaFoto);
             }
 
             if (nuevaMusica) {
-                savedMusica = nuevaMusica;
-                localStorage.setItem('md_musica_url', savedMusica);
-                cargarPlaylist();
+                localStorage.setItem('md_musica_url', nuevaMusica);
             }
 
-            ocultarSplash();
+            window.location.href = window.location.pathname + '?r=' + Date.now();
         }
+
 
         function tratarFallbackImagen(img) {
             if (img.src.endsWith('ogo.jpg')) { img.src = 'ogo.png'; }

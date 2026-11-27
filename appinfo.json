@@ -1,6 +1,6 @@
 {
   "id": "com.cantabria.marcodigital",
-  "version": "4.9.1",
+  "version": "4.9.2",
   "vendor": "Udias",
   "type": "web",
   "main": "index.html",
@@ -8,5 +8,6 @@
   "icon": "icon.png",
   "requiredACG": [],
   "uiRevision": "2",
-  "resolution": "1920x1080"
+  "resolution": "1920x1080",
+  "useVirtualMouse": true
 }

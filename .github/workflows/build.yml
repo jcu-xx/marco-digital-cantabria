@@ -17,7 +17,7 @@ jobs:
       - name: Preparar archivos para empaquetar
         run: |
           mkdir build_app
-          cp index.html appinfo.json icon.png ogo.png build_app/
+          cp index.html appinfo.json icon.png ogo.jpg build_app/
 
       - name: Empaquetar con la herramienta oficial de LG
         run: |

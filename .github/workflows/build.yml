@@ -22,7 +22,7 @@ jobs:
       - name: Empaquetar con la herramienta oficial de LG
         run: |
           npm install -g @webos-tools/cli
-          ares-package build_app
+          ares-package --no-minify build_app
 
       - name: Subir el archivo IPK resultante
         uses: actions/upload-artifact@v4

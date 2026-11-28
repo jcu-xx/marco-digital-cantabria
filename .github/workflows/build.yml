@@ -7,12 +7,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Descargar codigo del repositorio
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       - name: Configurar Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v6
         with:
-          node-version: '22'
+          node-version: '24'
 
       - name: Preparar archivos para empaquetar
         run: |
@@ -25,7 +25,7 @@ jobs:
           ares-package --no-minify build_app
 
       - name: Subir el archivo IPK resultante
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: marco-digital-ipk
           path: '*.ipk'

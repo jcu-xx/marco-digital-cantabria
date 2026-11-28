@@ -151,12 +151,12 @@
         
         /* ESTILO BOTONES APP */
         #brand-logo:focus,
-		#btn-toggle-player:focus,
-		button:focus,
-		input:focus {
-		    outline: 3px solid #dd6b20;
-		    outline-offset: 2px;
-			}
+        #btn-toggle-player:focus,
+        button:focus,
+        input:focus {
+            outline: 3px solid #dd6b20;
+            outline-offset: 2px;
+        }
 
         /* ESTILO PARA LOS BOTONES DE FAVORITOS EN LISTA (TV FRIENDLY) */
         .fav-list-container {
@@ -203,15 +203,13 @@
     
     <!-- CONTENEDOR INFERIOR IZQUIERDO -->
     <div id="brand-container">
-    	<img src="ogo.jpg" id="brand-logo" tabindex="0" alt="Logo / Ajustes" title="Configurar Rutas" onclick="toggleConfigModal()" onerror="tratarFallbackImagen(this)">
-        <!-- sustituido para botones en APP <img src="ogo.jpg" id="brand-logo" alt="Logo / Ajustes" title="Configurar Rutas" onclick="toggleConfigModal()" onerror="tratarFallbackImagen(this)"> -->
+        <img src="ogo.jpg" id="brand-logo" tabindex="0" alt="Logo / Ajustes" title="Configurar Rutas" onclick="toggleConfigModal()" onerror="tratarFallbackImagen(this)">
         <span id="version-tag"></span>
     </div>
 
     <!-- REPRODUCTOR DE MÚSICA -->
     <div id="reproductor-widget">
-    	<button id="btn-toggle-player" tabindex="0" title="M&uacute;sica">&#9835;</button>
-        <!-- sustitución para botones en APP <button id="btn-toggle-player" title="M&uacute;sica">&#9835;</button> -->
+        <button id="btn-toggle-player" tabindex="0" title="M&uacute;sica">&#9835;</button>
         <div id="reproductor-panel">
             <span id="info-cancion">Cargando...</span>
             <audio id="audio-player" controls></audio>
@@ -237,7 +235,7 @@
             <div class="form-group">
                 <label for="input-musica">Ruta de M&uacute;sica:</label>
                 <div class="input-row">
-                    <input type="text" id="input-musica" placeholder="Ej: pistas/">
+                    <input type="text" id="input-musica" placeholder="Ej: http://192.168.1.30:8080/pistas/">
                     <button class="btn-action" onclick="guardarEnFavoritas('musica')">Guardar</button>
                     <button class="btn-delete" onclick="borrarFavoritaActual('musica')">Borrar</button>
                 </div>
@@ -249,7 +247,7 @@
     </div>
 
     <script>
-        var APP_VERSION = "V 4.9.2";
+        var APP_VERSION = "V 4.9.3";
 
         document.addEventListener("DOMContentLoaded", function() {
             var splashVersion = document.getElementById("splash-version-text");
@@ -279,7 +277,7 @@
             
             if (url.startsWith('http://') || url.startsWith('https://')) {
                 localViewer.style.display = 'none';
-                photoMeta.style.display = 'none'; // Oculto en Immich para que no estorbe
+                photoMeta.style.display = 'none';
                 iframeElement.style.display = 'block';
                 iframeElement.src = url;
             } else {
@@ -312,7 +310,7 @@
                     if (photoInterval) clearInterval(photoInterval);
                     photoInterval = setInterval(() => {
                         mostrarSiguienteFotoLocal(folder);
-                    }, 5000); // 5 segundos de transición
+                    }, 5000);
                 } else {
                     photoMeta.textContent = "No hay imágenes en " + folder;
                 }
@@ -341,7 +339,6 @@
             localImg.src = fotoUrl;
             localBg.style.backgroundImage = 'url("' + fotoUrl + '")';
 
-            // Actualiza dinámicamente la fecha de cada foto en cada ciclo
             var textoMeta = "&#128247; " + (fotoObj.date ? fotoObj.date : "Cantabria");
             photoMeta.innerHTML = textoMeta;
         }
@@ -351,12 +348,18 @@
             if (modal.classList.contains('abierto')) {
                 modal.classList.remove('abierto');
                 modal.style.display = 'none';
+                var logo = document.getElementById('brand-logo');
+                if (logo) logo.focus();
             } else {
                 document.getElementById('input-fotos').value = savedFotos;
                 document.getElementById('input-musica').value = savedMusica;
                 actualizarListaFavoritas();
                 modal.style.display = 'flex';
                 modal.classList.add('abierto');
+                setTimeout(function() {
+                    var primerCampo = document.getElementById('input-fotos');
+                    if (primerCampo) primerCampo.focus();
+                }, 50);
             }
         }
 
@@ -449,28 +452,27 @@
             window.location.href = window.location.pathname + '?r=' + Date.now();
         }
 
-	/* PARA BOTONES DE APP */
-document.addEventListener("keydown", function(e) {
-    var esEnter = (e.key === "Enter" || e.keyCode === 13);
-    if (esEnter) {
-        var splash = document.getElementById("splash-screen");
-        if (splash && !splash.classList.contains("oculto")) {
-            e.preventDefault();
-            ocultarSplash();
-            return;
-        }
-        var activo = document.activeElement;
-        if (activo && activo.tagName !== "INPUT" && typeof activo.click === "function") {
-            e.preventDefault();
-            activo.click();
-        }
-    }
-    if (e.key === "0" || e.keyCode === 48) {
-        e.preventDefault();
-        toggleConfigModal();
-    }
-});
-
+        /* PARA BOTONES DE APP */
+        document.addEventListener("keydown", function(e) {
+            var esEnter = (e.key === "Enter" || e.keyCode === 13);
+            if (esEnter) {
+                var splash = document.getElementById("splash-screen");
+                if (splash && !splash.classList.contains("oculto")) {
+                    e.preventDefault();
+                    ocultarSplash();
+                    return;
+                }
+                var activo = document.activeElement;
+                if (activo && activo.tagName !== "INPUT" && typeof activo.click === "function") {
+                    e.preventDefault();
+                    activo.click();
+                }
+            }
+            if (e.key === "0" || e.keyCode === 48) {
+                e.preventDefault();
+                toggleConfigModal();
+            }
+        });
 
         function tratarFallbackImagen(img) {
             if (img.src.endsWith('ogo.jpg')) { img.src = 'ogo.png'; }
@@ -491,7 +493,7 @@ document.addEventListener("keydown", function(e) {
             if (audioPlayer && !reproduciendoIniciado) {
                 audioPlayer.play().then(() => {
                     reproduciendoIniciado = true;
-                }).catch(e => console.log("Esperando interacci&oacute;n para audio"));
+                }).catch(e => console.log("Esperando interacción para audio"));
             }
         }
 
@@ -520,7 +522,11 @@ document.addEventListener("keydown", function(e) {
 
             async function cargarPlaylist() {
                 try {
-                    var folder = savedMusica;
+                    var folder = (savedMusica || '').trim();
+                    if (!folder || folder === 'pistas/') {
+                        if (infoCancion) infoCancion.textContent = "Configura ruta en Ajustes";
+                        return;
+                    }
                     if (!folder.endsWith('/')) folder += '/';
 
                     var res = await fetch(folder);
@@ -561,7 +567,7 @@ document.addEventListener("keydown", function(e) {
                     audioPlayer.play().then(() => {
                         reproduciendoIniciado = true;
                     }).catch(function(e) {
-                        console.log("Autoplay en espera de interacci&oacute;n");
+                        console.log("Autoplay en espera de interacción");
                     });
                 }
             }
@@ -574,7 +580,7 @@ document.addEventListener("keydown", function(e) {
 
             cargarPlaylist();
         } catch(e) {
-            console.error("Error en m&oacute;dulo de audio:", e);
+            console.error("Error en módulo de audio:", e);
         }
     </script>
 </body>

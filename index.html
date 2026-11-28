@@ -99,9 +99,9 @@
             display: flex; align-items: center; gap: 10px; border: 1px solid rgba(221, 107, 32, 0.4);
             box-shadow: 0 4px 15px rgba(0,0,0,0.5); max-width: 0; opacity: 0; overflow: hidden; transition: all 0.4s ease-in-out; white-space: nowrap;
         }
-        #reproductor-widget.abierto #reproductor-panel { max-width: 400px; opacity: 1; }
+        #reproductor-widget.abierto #reproductor-panel { max-width: 440px; opacity: 1; }
         audio { height: 28px; filter: invert(1) hue-rotate(180deg); }
-        #info-cancion { max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
+        #info-cancion { max-width: 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
 
         /* MODAL DE CONFIGURACIÓN */
         #config-modal {
@@ -112,15 +112,17 @@
         #config-modal.abierto { display: flex; }
         .modal-card {
             background: #121215; border: 1px solid rgba(221, 107, 32, 0.4);
-            padding: 30px; border-radius: 20px; width: 90%; max-width: 520px;
+            padding: 30px; border-radius: 20px; width: 90%; max-width: 540px;
             box-shadow: 0 20px 50px rgba(0,0,0,0.9); text-align: left; position: relative;
-            max-height: 85vh; overflow-y: auto;
+            max-height: 88vh; overflow-y: auto;
         }
-        .modal-card h2 { font-family: 'UnifrakturMaguntia', serif; color: #dd6b20; font-size: 2.2rem; margin-bottom: 20px; text-align: center; margin-top: 0; }
+        .modal-card h2 { font-family: 'UnifrakturMaguntia', serif; color: #dd6b20; font-size: 2.2rem; margin-bottom: 10px; text-align: center; margin-top: 0; }
+        .modal-help { text-align: center; color: #999; font-size: 0.78rem; margin-bottom: 18px; }
         
         .btn-close-modal {
             position: absolute; top: 15px; right: 20px;
             background: none; border: none; color: #888; font-size: 1.8rem; cursor: pointer;
+            padding: 4px 10px; border-radius: 8px;
         }
         .btn-close-modal:hover { color: #fff; }
 
@@ -133,29 +135,30 @@
             border-radius: 8px; color: #fff; font-size: 0.95rem; outline: none; box-sizing: border-box;
             text-overflow: ellipsis; white-space: nowrap; overflow: hidden;
         }
-        .form-group input[type="text"]:focus { border-color: #dd6b20; }
+        .form-group input[type="text"]:focus { border-color: #dd6b20; background: #24242c; }
         
         .btn-action {
             background: #22222a; border: 1px solid #dd6b20; color: #dd6b20;
             padding: 10px 14px; border-radius: 8px; font-size: 0.85rem; cursor: pointer;
             transition: all 0.2s ease; white-space: nowrap;
         }
-        .btn-action:hover { background: #dd6b20; color: #fff; }
+        .btn-action:hover, .btn-action:focus { background: #dd6b20; color: #fff; }
 
         .btn-delete {
             background: #2a1a1a; border: 1px solid #a83232; color: #e57373;
             padding: 10px 14px; border-radius: 8px; font-size: 0.85rem; cursor: pointer;
             transition: all 0.2s ease; white-space: nowrap;
         }
-        .btn-delete:hover { background: #a83232; color: #fff; }
+        .btn-delete:hover, .btn-delete:focus { background: #a83232; color: #fff; }
         
-        /* ESTILO BOTONES APP */
+        /* ESTILO FOCO VISIBLE PARA MANDO DE TV */
         #brand-logo:focus,
         #btn-toggle-player:focus,
         button:focus,
         input:focus {
-            outline: 3px solid #dd6b20;
+            outline: 3px solid #ff9800 !important;
             outline-offset: 2px;
+            box-shadow: 0 0 12px rgba(255, 152, 0, 0.8);
         }
 
         /* ESTILO PARA LOS BOTONES DE FAVORITOS EN LISTA (TV FRIENDLY) */
@@ -169,14 +172,14 @@
             cursor: pointer; transition: all 0.2s; text-overflow: ellipsis; white-space: nowrap; overflow: hidden;
         }
         .fav-item-btn:hover, .fav-item-btn:focus {
-            background: #dd6b20; color: #fff; border-color: #dd6b20; outline: none;
+            background: #dd6b20; color: #fff; border-color: #dd6b20;
         }
 
         .btn-save {
             width: 100%; padding: 12px; background: #dd6b20; color: #fff; border: none;
             border-radius: 8px; font-size: 1rem; font-weight: 500; cursor: pointer; transition: background 0.2s; margin-top: 15px;
         }
-        .btn-save:hover { background: #c05621; }
+        .btn-save:hover, .btn-save:focus { background: #e67e22; }
     </style>
 </head>
 <body>
@@ -219,15 +222,16 @@
     <!-- MODAL DE CONFIGURACIÓN -->
     <div id="config-modal" onclick="cerrarModalFuera(event)">
         <div class="modal-card" onclick="event.stopPropagation()">
-            <button class="btn-close-modal" onclick="toggleConfigModal()">&times;</button>
+            <button class="btn-close-modal" id="btn-close-modal" onclick="toggleConfigModal()">&times;</button>
             <h2>Ajustes del Marco</h2>
+            <div class="modal-help">Usa &uarr; &darr; &larr; &rarr; para moverte &bull; OK para seleccionar &bull; 0 para cerrar</div>
             
             <div class="form-group">
                 <label for="input-fotos">Ruta de Fotos (Immich o Carpeta local):</label>
                 <div class="input-row">
                     <input type="text" id="input-fotos" placeholder="Ej: http://192.168.1.30:3000 o fotos/">
-                    <button class="btn-action" onclick="guardarEnFavoritas('fotos')">Guardar</button>
-                    <button class="btn-delete" onclick="borrarFavoritaActual('fotos')">Borrar</button>
+                    <button type="button" class="btn-action" id="btn-save-fav-fotos" onclick="guardarEnFavoritas('fotos')">Guardar</button>
+                    <button type="button" class="btn-delete" id="btn-del-fav-fotos" onclick="borrarFavoritaActual('fotos')">Borrar</button>
                 </div>
                 <div id="lista-favs-fotos" class="fav-list-container"></div>
             </div>
@@ -236,18 +240,18 @@
                 <label for="input-musica">Ruta de M&uacute;sica:</label>
                 <div class="input-row">
                     <input type="text" id="input-musica" placeholder="Ej: http://192.168.1.30:8080/pistas/">
-                    <button class="btn-action" onclick="guardarEnFavoritas('musica')">Guardar</button>
-                    <button class="btn-delete" onclick="borrarFavoritaActual('musica')">Borrar</button>
+                    <button type="button" class="btn-action" id="btn-save-fav-musica" onclick="guardarEnFavoritas('musica')">Guardar</button>
+                    <button type="button" class="btn-delete" id="btn-del-fav-musica" onclick="borrarFavoritaActual('musica')">Borrar</button>
                 </div>
                 <div id="lista-favs-musica" class="fav-list-container"></div>
             </div>
 
-            <button class="btn-save" onclick="guardarConfiguracion()">Guardar y Aplicar</button>
+            <button type="button" class="btn-save" id="btn-guardar-aplicar" onclick="guardarConfiguracion()">Guardar y Aplicar</button>
         </div>
     </div>
 
     <script>
-        var APP_VERSION = "V 4.9.3";
+        var APP_VERSION = "V 4.9.4";
 
         document.addEventListener("DOMContentLoaded", function() {
             var splashVersion = document.getElementById("splash-version-text");
@@ -376,7 +380,8 @@
         }
 
         function guardarEnFavoritas(tipo) {
-            var inputVal = document.getElementById(tipo === 'fotos' ? 'input-fotos' : 'input-musica').value.trim();
+            var inputEl = document.getElementById(tipo === 'fotos' ? 'input-fotos' : 'input-musica');
+            var inputVal = inputEl.value.trim();
             if (!inputVal) return;
             
             var favs = obtenerFavoritas(tipo);
@@ -386,17 +391,22 @@
                 actualizarListaFavoritas();
                 alert("¡Ruta guardada en favoritas!");
             }
+            inputEl.focus();
         }
 
         function seleccionarFavorita(tipo, ruta) {
-            document.getElementById(tipo === 'fotos' ? 'input-fotos' : 'input-musica').value = ruta;
+            var inputEl = document.getElementById(tipo === 'fotos' ? 'input-fotos' : 'input-musica');
+            inputEl.value = ruta;
+            inputEl.focus();
         }
 
         function borrarFavoritaActual(tipo) {
-            var inputVal = document.getElementById(tipo === 'fotos' ? 'input-fotos' : 'input-musica').value.trim();
+            var inputEl = document.getElementById(tipo === 'fotos' ? 'input-fotos' : 'input-musica');
+            var inputVal = inputEl.value.trim();
             
             if (!inputVal) {
                 alert("Escribe o selecciona una ruta en el campo superior para borrarla.");
+                inputEl.focus();
                 return;
             }
 
@@ -404,9 +414,10 @@
             var nuevasFavs = favs.filter(item => item !== inputVal);
             localStorage.setItem('md_fav_' + tipo, JSON.stringify(nuevasFavs));
             
-            document.getElementById(tipo === 'fotos' ? 'input-fotos' : 'input-musica').value = '';
+            inputEl.value = '';
             actualizarListaFavoritas();
             alert("Ruta eliminada de favoritas.");
+            inputEl.focus();
         }
 
         function actualizarListaFavoritas() {
@@ -452,9 +463,24 @@
             window.location.href = window.location.pathname + '?r=' + Date.now();
         }
 
-        /* PARA BOTONES DE APP */
+        /* GESTOR DE NAVEGACIÓN CON MANDO NORMAL (FLECHAS + OK + ATACOS 0 Y 1) */
+        function obtenerElementosModal() {
+            var modal = document.getElementById('config-modal');
+            if (!modal || !modal.classList.contains('abierto')) return [];
+            return Array.from(modal.querySelectorAll('input, button')).filter(function(el) {
+                return el.offsetParent !== null && !el.disabled;
+            });
+        }
+
         document.addEventListener("keydown", function(e) {
-            var esEnter = (e.key === "Enter" || e.keyCode === 13);
+            var key = e.key || "";
+            var code = e.keyCode || 0;
+            var modal = document.getElementById('config-modal');
+            var modalAbierto = modal && modal.classList.contains('abierto');
+            var activo = document.activeElement;
+
+            // 1. Cerrar splash con Enter/OK
+            var esEnter = (key === "Enter" || code === 13);
             if (esEnter) {
                 var splash = document.getElementById("splash-screen");
                 if (splash && !splash.classList.contains("oculto")) {
@@ -462,15 +488,93 @@
                     ocultarSplash();
                     return;
                 }
-                var activo = document.activeElement;
                 if (activo && activo.tagName !== "INPUT" && typeof activo.click === "function") {
                     e.preventDefault();
                     activo.click();
+                    return;
                 }
             }
-            if (e.key === "0" || e.keyCode === 48) {
+
+            // 2. Tecla 0: Abrir / Cerrar Ajustes (salvo si se está escribiendo dentro de un input)
+            if ((key === "0" || code === 48) && (!activo || activo.tagName !== "INPUT")) {
                 e.preventDefault();
                 toggleConfigModal();
+                return;
+            }
+
+            // 3. Tecla 1: Abrir / Cerrar Reproductor de Música (cuando el modal está cerrado)
+            if ((key === "1" || code === 49) && !modalAbierto) {
+                e.preventDefault();
+                var widget = document.getElementById("reproductor-widget");
+                var btnToggle = document.getElementById("btn-toggle-player");
+                if (widget) widget.classList.toggle("abierto");
+                if (btnToggle) btnToggle.focus();
+                if (audioPlayer && audioPlayer.paused && playlist.length > 0) {
+                    audioPlayer.play().then(function() { reproduciendoIniciado = true; }).catch(function(){});
+                }
+                return;
+            }
+
+            // 4. Tecla Atrás / Escape de LG webOS (461 = Back en LG, 27 = Escape)
+            if ((code === 461 || code === 27 || key === "Escape" || key === "Back") && modalAbierto) {
+                e.preventDefault();
+                toggleConfigModal();
+                return;
+            }
+
+            // 5. Navegación con flechas dentro del modal de Ajustes
+            var esArriba = (key === "ArrowUp" || code === 38);
+            var esAbajo = (key === "ArrowDown" || code === 40);
+            var esIzquierda = (key === "ArrowLeft" || code === 37);
+            var esDerecha = (key === "ArrowRight" || code === 39);
+
+            if (modalAbierto && (esArriba || esAbajo || esIzquierda || esDerecha)) {
+                var lista = obtenerElementosModal();
+                if (!lista.length) return;
+
+                var idx = lista.indexOf(activo);
+                if (idx === -1) {
+                    e.preventDefault();
+                    lista[0].focus();
+                    return;
+                }
+
+                // Si está en un INPUT, permitir mover el cursor con Izquierda/Derecha salvo en los bordes
+                if (activo.tagName === "INPUT" && (esIzquierda || esDerecha)) {
+                    var pos = activo.selectionStart;
+                    var len = activo.value.length;
+                    if (esIzquierda && pos > 0) return;
+                    if (esDerecha && pos < len) return;
+                }
+
+                e.preventDefault();
+                var siguienteIdx = idx;
+                if (esAbajo || esDerecha) {
+                    siguienteIdx = (idx + 1) % lista.length;
+                } else if (esArriba || esIzquierda) {
+                    siguienteIdx = (idx - 1 + lista.length) % lista.length;
+                }
+                lista[siguienteIdx].focus();
+                if (lista[siguienteIdx].scrollIntoView) {
+                    lista[siguienteIdx].scrollIntoView({ block: 'nearest' });
+                }
+                return;
+            }
+
+            // 6. Navegación con flechas fuera del modal (entre ojo de ajustes y botón de música)
+            if (!modalAbierto && (esIzquierda || esDerecha || esArriba || esAbajo)) {
+                var logoBtn = document.getElementById('brand-logo');
+                var musicBtn = document.getElementById('btn-toggle-player');
+                if (activo !== logoBtn && activo !== musicBtn) {
+                    e.preventDefault();
+                    if (logoBtn) logoBtn.focus();
+                } else if (esDerecha || esAbajo) {
+                    e.preventDefault();
+                    if (musicBtn) musicBtn.focus();
+                } else if (esIzquierda || esArriba) {
+                    e.preventDefault();
+                    if (logoBtn) logoBtn.focus();
+                }
             }
         });
 

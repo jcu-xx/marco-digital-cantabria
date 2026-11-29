@@ -180,9 +180,18 @@
             border-radius: 8px; font-size: 1rem; font-weight: 500; cursor: pointer; transition: background 0.2s; margin-top: 15px;
         }
         .btn-save:hover, .btn-save:focus { background: #e67e22; }
+
+        /* VÍDEO INVISIBLE ANTI-SALVAPANTALLAS */
+        #nosleep-video {
+            position: fixed; width: 2px; height: 2px; bottom: 0; left: 0;
+            opacity: 0.01; pointer-events: none; z-index: 0;
+        }
     </style>
 </head>
 <body>
+
+    <!-- VÍDEO INVISIBLE PARA EVITAR EL SALVAPANTALLAS DEL TV -->
+    <video id="nosleep-video" muted loop playsinline autoplay></video>
 
     <!-- CARÁTULA DE ENTRADA -->
     <div id="splash-screen" onclick="ocultarSplash()">
@@ -251,7 +260,72 @@
     </div>
 
     <script>
-        var APP_VERSION = "V 4.9.4";
+        var APP_VERSION = "V 4.9.5";
+
+        /* --- SISTEMA ANTI-SALVAPANTALLAS (WAKE LOCK + CANVAS STREAM VIDEO) --- */
+        var wakeLockSentinel = null;
+        var noSleepIniciado = false;
+
+        async function solicitarWakeLock() {
+            try {
+                if ('wakeLock' in navigator && !wakeLockSentinel) {
+                    wakeLockSentinel = await navigator.wakeLock.request('screen');
+                    wakeLockSentinel.addEventListener('release', function() {
+                        wakeLockSentinel = null;
+                    });
+                }
+            } catch (e) {
+                console.log("WakeLock no disponible:", e);
+            }
+        }
+
+        function iniciarVideoAntiSalvapantallas() {
+            try {
+                var video = document.getElementById('nosleep-video');
+                if (!video) return;
+
+                if (!noSleepIniciado) {
+                    var canvas = document.createElement('canvas');
+                    canvas.width = 4;
+                    canvas.height = 4;
+                    var ctx = canvas.getContext('2d');
+                    var toggle = false;
+
+                    setInterval(function() {
+                        if (ctx) {
+                            ctx.fillStyle = toggle ? '#010101' : '#020202';
+                            ctx.fillRect(0, 0, 4, 4);
+                            toggle = !toggle;
+                        }
+                    }, 1000);
+
+                    if (canvas.captureStream) {
+                        video.srcObject = canvas.captureStream(1);
+                    }
+                    noSleepIniciado = true;
+                }
+
+                if (video.paused) {
+                    video.play().catch(function() {});
+                }
+            } catch (e) {
+                console.log("NoSleep video fallback:", e);
+            }
+        }
+
+        function activarAntiSalvapantallas() {
+            solicitarWakeLock();
+            iniciarVideoAntiSalvapantallas();
+        }
+
+        document.addEventListener('visibilitychange', function() {
+            if (document.visibilityState === 'visible') {
+                activarAntiSalvapantallas();
+            }
+        });
+
+        // Reafirmar bloqueo de pantalla periódicamente por si webOS lo libera
+        setInterval(activarAntiSalvapantallas, 30000);
 
         document.addEventListener("DOMContentLoaded", function() {
             var splashVersion = document.getElementById("splash-version-text");
@@ -262,6 +336,7 @@
             if (versionTag) {
                 versionTag.textContent = APP_VERSION;
             }
+            activarAntiSalvapantallas();
         });
 
         var savedFotos = localStorage.getItem('md_fotos_url') || 'http://192.168.1.30:3000?show_image_date=true&image_date_format=D/M/YYYY';
@@ -473,6 +548,7 @@
         }
 
         document.addEventListener("keydown", function(e) {
+            activarAntiSalvapantallas();
             var key = e.key || "";
             var code = e.keyCode || 0;
             var modal = document.getElementById('config-modal');
@@ -587,6 +663,7 @@
         var reproduciendoIniciado = false;
 
         function ocultarSplash() {
+            activarAntiSalvapantallas();
             var splash = document.getElementById('splash-screen');
             if (splash && !splash.classList.contains('oculto')) {
                 splash.classList.add('oculto');
@@ -604,6 +681,7 @@
         setTimeout(ocultarSplash, 3000);
 
         document.addEventListener('click', function() {
+            activarAntiSalvapantallas();
             if (audioPlayer && !reproduciendoIniciado) {
                 audioPlayer.play().then(() => {
                     reproduciendoIniciado = true;

@@ -1,0 +1,2 @@
+rootProject.name = 'MarcoDigitalCantabria'
+include ':app'

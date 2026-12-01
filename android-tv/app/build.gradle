@@ -7,13 +7,14 @@ android {
     namespace 'com.cantabria.marcodigital'
     compileSdk 34
 
-    defaultConfig {
+defaultConfig {
         applicationId 'com.cantabria.marcodigital'
         minSdk 23
         targetSdk 34
-        versionCode 1
+        versionCode (System.getenv("GITHUB_RUN_NUMBER")?.toInteger() ?: 1)
         versionName '4.9.5'
     }
+
 
     buildTypes {
         release {

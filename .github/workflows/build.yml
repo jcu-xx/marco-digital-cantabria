@@ -1,6 +1,13 @@
-name: Empaquetar webOS IPK
+name: Empaquetar y Publicar webOS IPK
 
-on: [push]
+on:
+  push:
+    branches: [ main ]
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
 
 jobs:
   build:
@@ -24,8 +31,42 @@ jobs:
           npm install -g @webos-tools/cli
           ares-package --no-minify build_app
 
-      - name: Subir el archivo IPK resultante
+      - name: Generar Manifiesto Homebrew
+        id: manifest
+        run: |
+          IPK_FILE=$(ls *.ipk | head -n 1)
+          SHA256=$(sha256sum "$IPK_FILE" | awk '{print $1}')
+          VERSION=$(jq -r '.version' appinfo.json)
+
+          cat <<EOF > com.cantabria.marcodigital.manifest.json
+          {
+            "id": "com.cantabria.marcodigital",
+            "version": "$VERSION",
+            "type": "web",
+            "title": "Marco Digital Cantabria",
+            "appDescription": "Visor híbrido de fotografías y reproductor de música aleatorio para LG webOS.",
+            "iconUri": "https://githubusercontent.com",
+            "sourceUrl": "https://github.com",
+            "rootRequired": false,
+            "ipkUrl": "$IPK_FILE",
+            "ipkHash": {
+              "sha256": "$SHA256"
+            }
+          }
+          EOF
+
+      - name: Subir el archivo IPK como artefacto
         uses: actions/upload-artifact@v6
         with:
           name: marco-digital-ipk
-          path: '*.ipk'
+          path: |
+            *.ipk
+            com.cantabria.marcodigital.manifest.json
+
+      - name: Publicar Release en GitHub (solo al crear un tag v*)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            *.ipk
+            com.cantabria.marcodigital.manifest.json

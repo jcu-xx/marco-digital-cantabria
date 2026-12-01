@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Muestra inicial: aquí irán los permisos (internet) y la actividad de TV -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application android:label="Marco Digital Cantabria">
+        <!-- Actividad principal (muestra) -->
+    </application>
+</manifest>

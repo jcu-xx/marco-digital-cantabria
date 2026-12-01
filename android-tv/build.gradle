@@ -1,2 +1,12 @@
-// Muestra inicial de configuración del módulo Android TV.
-// Se completará más adelante cuando pasemos a la compilación.
+// Configuración base del proyecto Android TV.
+// Las dependencias y versiones de compilación se concretarán en app/build.gradle
+// y en el flujo de compilación cuando toque.
+
+plugins {
+    id 'com.android.application' version '8.2.2' apply false
+    id 'org.jetbrains.kotlin.android' version '1.9.22' apply false
+}
+
+tasks.register('clean', Delete) {
+    delete rootProject.buildDir
+}

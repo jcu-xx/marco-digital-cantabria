@@ -53,7 +53,22 @@ class MainActivity : AppCompatActivity() {
         return super.dispatchKeyEvent(event)
     }
 
+    private fun pauseWebAudio() {
+        val script = """
+            (function() {
+                document.querySelectorAll('audio, video').forEach(function(el) {
+                    try {
+                        el.pause();
+                        el.currentTime = 0;
+                    } catch (e) {}
+                });
+            })();
+        """.trimIndent()
+        webView.evaluateJavascript(script, null)
+    }
+
     override fun onPause() {
+        pauseWebAudio()
         super.onPause()
         webView.onPause()
         webView.pauseTimers()
@@ -66,12 +81,14 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onStop() {
+        pauseWebAudio()
         super.onStop()
         webView.onPause()
         webView.pauseTimers()
     }
 
     override fun onDestroy() {
+        pauseWebAudio()
         webView.stopLoading()
         webView.loadUrl("about:blank")
         webView.clearHistory()

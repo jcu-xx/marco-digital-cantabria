@@ -29,9 +29,12 @@ jobs:
       - name: Preparar assets e iconos para Android TV
         run: |
           mkdir -p android-tv/app/src/main/assets
+          mkdir -p android-tv/app/src/main/res/drawable
           cp index.html android-tv/app/src/main/assets/index.html
           [ -f ogo.jpg ] && cp ogo.jpg android-tv/app/src/main/assets/ogo.jpg || true
           [ -f icon.png ] && cp icon.png android-tv/app/src/main/assets/icon.png || true
+          [ -f icon.png ] && cp icon.png android-tv/app/src/main/res/drawable/icon.png || true
+          [ -f banner.png ] && cp banner.png android-tv/app/src/main/res/drawable/banner.png || true
 
       - name: Configurar Gradle
         uses: gradle/actions/setup-gradle@v3

@@ -40,7 +40,8 @@ jobs:
 
       - name: Compilar APK (Debug instalable)
         working-directory: android-tv
-        run: gradle assembleDebug
+        run: gradle assembleDebug --stacktrace
+        
 
       - name: Subir APK generado para descargar
         uses: actions/upload-artifact@v4

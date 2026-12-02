@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.os.Bundle
 import android.view.KeyEvent
 import android.view.WindowManager
+import android.webkit.WebChromeClient
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -28,9 +29,13 @@ class MainActivity : AppCompatActivity() {
             domStorageEnabled = true // Necesario para guardar tus favoritos en localStorage
             mediaPlaybackRequiresUserGesture = false // Permite que la música arranque sin toque previo
             allowFileAccess = true
+            allowContentAccess = true
+            allowUniversalAccessFromFileURLs = true
+            allowFileAccessFromFileURLs = true
             mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
         }
 
+        webView.webChromeClient = WebChromeClient()
         webView.webViewClient = WebViewClient()
 
         // Damos foco a la vista web para que reciba las pulsaciones del mando

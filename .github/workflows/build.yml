@@ -3,8 +3,7 @@ name: Empaquetar y Publicar webOS IPK
 on:
   push:
     branches: [ main ]
-    tags:
-      - 'v*'
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -37,6 +36,7 @@ jobs:
           IPK_FILE=$(ls *.ipk | head -n 1)
           SHA256=$(sha256sum "$IPK_FILE" | awk '{print $1}')
           VERSION=$(jq -r '.version' appinfo.json)
+          echo "version=$VERSION" >> $GITHUB_OUTPUT
 
           cat <<EOF > com.cantabria.marcodigital.manifest.json
           {
@@ -63,10 +63,11 @@ jobs:
             *.ipk
             com.cantabria.marcodigital.manifest.json
 
-      - name: Publicar Release en GitHub (solo al crear un tag v*)
-        if: startsWith(github.ref, 'refs/tags/v')
+      - name: Publicar Release automático en GitHub
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: v${{ steps.manifest.outputs.version }}
+          name: v${{ steps.manifest.outputs.version }}
           files: |
             *.ipk
             com.cantabria.marcodigital.manifest.json

@@ -13,7 +13,7 @@
         #photo-container { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; z-index: 1; background: #000; }
         iframe { width: 100vw; height: 100vh; border: none; display: block; }
 
-        /* VISOR NATIVO DE CARPETAS LOCALES */
+        /* VISOR NATIVO DE CARPETAS LOCALES / URL */
         #local-viewer {
             position: relative; width: 100vw; height: 100vh; display: none; overflow: hidden; background: #000;
         }
@@ -94,14 +94,25 @@
         #btn-toggle-player:hover { transform: scale(1.08); background: rgba(221, 107, 32, 1); }
         
         #reproductor-panel {
-            background: rgba(0, 0, 0, 0.85); backdrop-filter: blur(10px);
+            background: rgba(0, 0, 0, 0.88); backdrop-filter: blur(10px);
             padding: 10px 16px; border-radius: 25px; color: #fff; font-size: 12px;
             display: flex; align-items: center; gap: 10px; border: 1px solid rgba(221, 107, 32, 0.4);
             box-shadow: 0 4px 15px rgba(0,0,0,0.5); max-width: 0; opacity: 0; overflow: hidden; transition: all 0.4s ease-in-out; white-space: nowrap;
         }
-        #reproductor-widget.abierto #reproductor-panel { max-width: 440px; opacity: 1; }
-        audio { height: 28px; filter: invert(1) hue-rotate(180deg); }
-        #info-cancion { max-width: 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
+        #reproductor-widget.abierto #reproductor-panel { max-width: 460px; opacity: 1; }
+        audio { height: 28px; filter: invert(1) hue-rotate(180deg); border-radius: 14px; }
+        #info-cancion { max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
+
+        /* AVISO VISUAL LIMPIO (SUSTITUYE A ALERT) */
+        #toast-aviso {
+            position: fixed; bottom: 75px; left: 50%; transform: translateX(-50%);
+            z-index: 35000; background: rgba(18, 18, 21, 0.95); color: #fff;
+            border: 1px solid #dd6b20; padding: 10px 20px; border-radius: 12px;
+            font-size: 0.88rem; box-shadow: 0 10px 30px rgba(0,0,0,0.85);
+            opacity: 0; pointer-events: none; transition: opacity 0.25s ease;
+            white-space: nowrap;
+        }
+        #toast-aviso.visible { opacity: 1; }
 
         /* MODAL DE CONFIGURACIÓN */
         #config-modal {
@@ -154,11 +165,12 @@
         /* ESTILO FOCO VISIBLE PARA MANDO DE TV */
         #brand-logo:focus,
         #btn-toggle-player:focus,
+        audio:focus,
         button:focus,
         input:focus {
             outline: 3px solid #ff9800 !important;
             outline-offset: 2px;
-            box-shadow: 0 0 12px rgba(255, 152, 0, 0.8);
+            box-shadow: 0 0 12px rgba(255, 152, 0, 0.85);
         }
 
         /* ESTILO PARA LOS BOTONES DE FAVORITOS EN LISTA (TV FRIENDLY) */
@@ -193,6 +205,9 @@
     <!-- VÍDEO INVISIBLE PARA EVITAR EL SALVAPANTALLAS DEL TV -->
     <video id="nosleep-video" muted loop playsinline autoplay></video>
 
+    <!-- AVISO VISUAL LIMPIO -->
+    <div id="toast-aviso" role="status" aria-live="polite"></div>
+
     <!-- CARÁTULA DE ENTRADA -->
     <div id="splash-screen" onclick="ocultarSplash()">
         <img src="ogo.jpg" class="splash-logo" alt="Logo" onerror="tratarFallbackImagen(this)">
@@ -224,7 +239,7 @@
         <button id="btn-toggle-player" tabindex="0" title="M&uacute;sica">&#9835;</button>
         <div id="reproductor-panel">
             <span id="info-cancion">Cargando...</span>
-            <audio id="audio-player" controls></audio>
+            <audio id="audio-player" controls tabindex="0"></audio>
         </div>
     </div>
 
@@ -236,9 +251,9 @@
             <div class="modal-help">Usa &uarr; &darr; &larr; &rarr; para moverte &bull; OK para seleccionar &bull; 0 para cerrar</div>
             
             <div class="form-group">
-                <label for="input-fotos">Ruta de Fotos (Immich o Carpeta local):</label>
+                <label for="input-fotos">Ruta de Fotos (Immich o Carpeta local/URL):</label>
                 <div class="input-row">
-                    <input type="text" id="input-fotos" placeholder="Ej: http://192.168.1.30:3000 o fotos/">
+                    <input type="text" id="input-fotos" placeholder="Ej: http://192.168.1.30:3000 o http://192.168.1.30:8080/fotos/">
                     <button type="button" class="btn-action" id="btn-save-fav-fotos" onclick="guardarEnFavoritas('fotos')">Guardar</button>
                     <button type="button" class="btn-delete" id="btn-del-fav-fotos" onclick="borrarFavoritaActual('fotos')">Borrar</button>
                 </div>
@@ -260,7 +275,19 @@
     </div>
 
     <script>
-        var APP_VERSION = "V 4.9.5";
+        var APP_VERSION = "V 4.9.6";
+        var toastTimer = null;
+
+        function mostrarAviso(mensaje) {
+            var toast = document.getElementById('toast-aviso');
+            if (!toast) return;
+            toast.textContent = mensaje;
+            toast.classList.add('visible');
+            if (toastTimer) clearTimeout(toastTimer);
+            toastTimer = setTimeout(function() {
+                toast.classList.remove('visible');
+            }, 2500);
+        }
 
         /* --- SISTEMA ANTI-SALVAPANTALLAS (WAKE LOCK + CANVAS STREAM VIDEO) --- */
         var wakeLockSentinel = null;
@@ -318,13 +345,42 @@
             iniciarVideoAntiSalvapantallas();
         }
 
+        /* --- REANUDACIÓN DE MÚSICA AL VOLVER --- */
+        var estabaSonandoAntes = false;
+        var audioPlayer = document.getElementById("audio-player");
+        var reproduciendoIniciado = false;
+        var playlist = [];
+        var currentIndex = 0;
+
+        window.pausarMusicaApp = function() {
+            if (audioPlayer) {
+                estabaSonandoAntes = !audioPlayer.paused;
+                audioPlayer.pause();
+            }
+        };
+
+        window.reanudarMusicaApp = function() {
+            if (!audioPlayer) return;
+            if (!audioPlayer.src && playlist.length > 0) {
+                cargarCancionAleatoria();
+                return;
+            }
+            if (estabaSonandoAntes && audioPlayer.paused && audioPlayer.src) {
+                audioPlayer.play().then(function() {
+                    reproduciendoIniciado = true;
+                }).catch(function() {});
+            }
+        };
+
         document.addEventListener('visibilitychange', function() {
             if (document.visibilityState === 'visible') {
                 activarAntiSalvapantallas();
+                window.reanudarMusicaApp();
+            } else {
+                window.pausarMusicaApp();
             }
         });
 
-        // Reafirmar bloqueo de pantalla periódicamente por si webOS lo libera
         setInterval(activarAntiSalvapantallas, 30000);
 
         document.addEventListener("DOMContentLoaded", function() {
@@ -340,7 +396,7 @@
         });
 
         var savedFotos = localStorage.getItem('md_fotos_url') || 'http://192.168.1.30:3000?show_image_date=true&image_date_format=D/M/YYYY';
-        var savedMusica = localStorage.getItem('md_musica_url') || 'pistas/';
+        var savedMusica = localStorage.getItem('md_musica_url') || 'http://192.168.1.30:8080/pistas/';
 
         var iframeElement = document.getElementById('photo-iframe');
         var localViewer = document.getElementById('local-viewer');
@@ -351,20 +407,32 @@
         var localPhotosPlaylist = [];
         var photoInterval = null;
 
+        function esCarpetaDeFotos(url) {
+            var limpia = (url || '').trim();
+            if (!limpia) return false;
+            if (!limpia.startsWith('http://') && !limpia.startsWith('https://')) {
+                return true;
+            }
+            var sinQuery = limpia.split('?')[0];
+            return sinQuery.endsWith('/');
+        }
+
         function aplicarRutaFotos(url) {
             if (photoInterval) clearInterval(photoInterval);
-            
-            if (url.startsWith('http://') || url.startsWith('https://')) {
-                localViewer.style.display = 'none';
-                photoMeta.style.display = 'none';
-                iframeElement.style.display = 'block';
-                iframeElement.src = url;
-            } else {
+            var limpia = (url || '').trim();
+            if (!limpia) return;
+
+            if (esCarpetaDeFotos(limpia)) {
                 iframeElement.style.display = 'none';
                 iframeElement.src = '';
                 localViewer.style.display = 'block';
                 photoMeta.style.display = 'block';
-                iniciarVisorLocal(url);
+                iniciarVisorLocal(limpia);
+            } else {
+                localViewer.style.display = 'none';
+                photoMeta.style.display = 'none';
+                iframeElement.style.display = 'block';
+                iframeElement.src = limpia;
             }
         }
 
@@ -374,7 +442,10 @@
             try {
                 if (!folder.endsWith('/')) folder += '/';
                 var res = await fetch(folder);
-                if (!res.ok) return;
+                if (!res.ok) {
+                    photoMeta.textContent = "Error HTTP " + res.status;
+                    return;
+                }
                 var data = await res.json();
                 
                 localPhotosPlaylist = data
@@ -395,6 +466,7 @@
                 }
             } catch(e) {
                 console.error("Error cargando fotos locales:", e);
+                photoMeta.textContent = "No se pudo leer la carpeta";
             }
         }
 
@@ -457,15 +529,19 @@
         function guardarEnFavoritas(tipo) {
             var inputEl = document.getElementById(tipo === 'fotos' ? 'input-fotos' : 'input-musica');
             var inputVal = inputEl.value.trim();
-            if (!inputVal) return;
+            if (!inputVal) {
+                mostrarAviso("Escribe una ruta antes de guardar.");
+                inputEl.focus();
+                return;
+            }
             
             var favs = obtenerFavoritas(tipo);
             if (!favs.includes(inputVal)) {
                 favs.push(inputVal);
                 localStorage.setItem('md_fav_' + tipo, JSON.stringify(favs));
                 actualizarListaFavoritas();
-                alert("¡Ruta guardada en favoritas!");
             }
+            mostrarAviso("¡Ruta guardada en favoritas!");
             inputEl.focus();
         }
 
@@ -480,7 +556,7 @@
             var inputVal = inputEl.value.trim();
             
             if (!inputVal) {
-                alert("Escribe o selecciona una ruta en el campo superior para borrarla.");
+                mostrarAviso("Selecciona o escribe una ruta para borrarla.");
                 inputEl.focus();
                 return;
             }
@@ -491,7 +567,7 @@
             
             inputEl.value = '';
             actualizarListaFavoritas();
-            alert("Ruta eliminada de favoritas.");
+            mostrarAviso("Ruta eliminada de favoritas.");
             inputEl.focus();
         }
 
@@ -502,6 +578,7 @@
                 
                 if (tipo === 'fotos' && !favs.includes('http://192.168.1.30:3000?show_image_date=true&image_date_format=D/M/YYYY')) favs.unshift('http://192.168.1.30:3000?show_image_date=true&image_date_format=D/M/YYYY');
                 if (tipo === 'fotos' && !favs.includes('fotos/')) favs.unshift('fotos/');
+                if (tipo === 'musica' && !favs.includes('http://192.168.1.30:8080/pistas/')) favs.unshift('http://192.168.1.30:8080/pistas/');
                 if (tipo === 'musica' && !favs.includes('pistas/')) favs.unshift('pistas/');
 
                 contenedor.innerHTML = '';
@@ -538,7 +615,30 @@
             window.location.href = window.location.pathname + '?r=' + Date.now();
         }
 
-        /* GESTOR DE NAVEGACIÓN CON MANDO NORMAL (FLECHAS + OK + ATACOS 0 Y 1) */
+        function abrirCerrarReproductor(forzarFocoInterior) {
+            var widget = document.getElementById("reproductor-widget");
+            var btnToggle = document.getElementById("btn-toggle-player");
+            if (!widget) return;
+
+            var vaAAbrir = !widget.classList.contains("abierto");
+            widget.classList.toggle("abierto");
+
+            if (vaAAbrir) {
+                if (audioPlayer && audioPlayer.paused && playlist.length > 0) {
+                    audioPlayer.play().then(function() {
+                        reproduciendoIniciado = true;
+                        estabaSonandoAntes = true;
+                    }).catch(function(){});
+                }
+                if (forzarFocoInterior && audioPlayer) {
+                    setTimeout(function() { audioPlayer.focus(); }, 120);
+                }
+            } else if (btnToggle) {
+                btnToggle.focus();
+            }
+        }
+
+        /* GESTOR DE NAVEGACIÓN CON MANDO (FLECHAS + OK + ATACOS 0 Y 1) */
         function obtenerElementosModal() {
             var modal = document.getElementById('config-modal');
             if (!modal || !modal.classList.contains('abierto')) return [];
@@ -553,10 +653,18 @@
             var code = e.keyCode || 0;
             var modal = document.getElementById('config-modal');
             var modalAbierto = modal && modal.classList.contains('abierto');
+            var widget = document.getElementById("reproductor-widget");
+            var panelAbierto = widget && widget.classList.contains("abierto");
             var activo = document.activeElement;
 
-            // 1. Cerrar splash con Enter/OK
             var esEnter = (key === "Enter" || code === 13);
+            var esArriba = (key === "ArrowUp" || code === 38);
+            var esAbajo = (key === "ArrowDown" || code === 40);
+            var esIzquierda = (key === "ArrowLeft" || code === 37);
+            var esDerecha = (key === "ArrowRight" || code === 39);
+            var esAtras = (code === 461 || code === 27 || key === "Escape" || key === "Back");
+
+            // 1. Cerrar splash con Enter/OK
             if (esEnter) {
                 var splash = document.getElementById("splash-screen");
                 if (splash && !splash.classList.contains("oculto")) {
@@ -564,46 +672,44 @@
                     ocultarSplash();
                     return;
                 }
-                if (activo && activo.tagName !== "INPUT" && typeof activo.click === "function") {
+                if (activo && activo.tagName !== "INPUT" && activo.tagName !== "AUDIO" && typeof activo.click === "function") {
                     e.preventDefault();
                     activo.click();
                     return;
                 }
             }
 
-            // 2. Tecla 0: Abrir / Cerrar Ajustes (salvo si se está escribiendo dentro de un input)
+            // 2. Tecla 0: Abrir / Cerrar Ajustes
             if ((key === "0" || code === 48) && (!activo || activo.tagName !== "INPUT")) {
                 e.preventDefault();
                 toggleConfigModal();
                 return;
             }
 
-            // 3. Tecla 1: Abrir / Cerrar Reproductor de Música (cuando el modal está cerrado)
+            // 3. Tecla 1: Abrir / Cerrar Reproductor de Música
             if ((key === "1" || code === 49) && !modalAbierto) {
                 e.preventDefault();
-                var widget = document.getElementById("reproductor-widget");
-                var btnToggle = document.getElementById("btn-toggle-player");
-                if (widget) widget.classList.toggle("abierto");
-                if (btnToggle) btnToggle.focus();
-                if (audioPlayer && audioPlayer.paused && playlist.length > 0) {
-                    audioPlayer.play().then(function() { reproduciendoIniciado = true; }).catch(function(){});
+                abrirCerrarReproductor(true);
+                return;
+            }
+
+            // 4. Tecla Atrás / Escape
+            if (esAtras) {
+                if (modalAbierto) {
+                    e.preventDefault();
+                    toggleConfigModal();
+                    return;
                 }
-                return;
+                if (panelAbierto) {
+                    e.preventDefault();
+                    widget.classList.remove("abierto");
+                    var btnToggle = document.getElementById("btn-toggle-player");
+                    if (btnToggle) btnToggle.focus();
+                    return;
+                }
             }
 
-            // 4. Tecla Atrás / Escape de LG webOS (461 = Back en LG, 27 = Escape)
-            if ((code === 461 || code === 27 || key === "Escape" || key === "Back") && modalAbierto) {
-                e.preventDefault();
-                toggleConfigModal();
-                return;
-            }
-
-            // 5. Navegación con flechas dentro del modal de Ajustes
-            var esArriba = (key === "ArrowUp" || code === 38);
-            var esAbajo = (key === "ArrowDown" || code === 40);
-            var esIzquierda = (key === "ArrowLeft" || code === 37);
-            var esDerecha = (key === "ArrowRight" || code === 39);
-
+            // 5. Navegación dentro del modal de Ajustes
             if (modalAbierto && (esArriba || esAbajo || esIzquierda || esDerecha)) {
                 var lista = obtenerElementosModal();
                 if (!lista.length) return;
@@ -615,7 +721,6 @@
                     return;
                 }
 
-                // Si está en un INPUT, permitir mover el cursor con Izquierda/Derecha salvo en los bordes
                 if (activo.tagName === "INPUT" && (esIzquierda || esDerecha)) {
                     var pos = activo.selectionStart;
                     var len = activo.value.length;
@@ -637,16 +742,39 @@
                 return;
             }
 
-            // 6. Navegación con flechas fuera del modal (entre ojo de ajustes y botón de música)
+            // 6. Navegación cuando el panel lateral de música está abierto
+            if (!modalAbierto && panelAbierto) {
+                var musicBtn = document.getElementById('btn-toggle-player');
+                if (activo === audioPlayer) {
+                    // Flecha Derecha mueve el foco hacia el botón ♪ del borde derecho
+                    if (esDerecha && musicBtn) {
+                        e.preventDefault();
+                        musicBtn.focus();
+                        return;
+                    }
+                    // Flecha Arriba pasa a siguiente canción aleatoria
+                    if (esArriba) {
+                        e.preventDefault();
+                        cargarCancionAleatoria();
+                        return;
+                    }
+                } else if (activo === musicBtn && esIzquierda && audioPlayer) {
+                    e.preventDefault();
+                    audioPlayer.focus();
+                    return;
+                }
+            }
+
+            // 7. Navegación con flechas fuera del modal (entre ojo de ajustes y botón de música)
             if (!modalAbierto && (esIzquierda || esDerecha || esArriba || esAbajo)) {
                 var logoBtn = document.getElementById('brand-logo');
-                var musicBtn = document.getElementById('btn-toggle-player');
-                if (activo !== logoBtn && activo !== musicBtn) {
+                var musicBtn2 = document.getElementById('btn-toggle-player');
+                if (activo !== logoBtn && activo !== musicBtn2) {
                     e.preventDefault();
                     if (logoBtn) logoBtn.focus();
                 } else if (esDerecha || esAbajo) {
                     e.preventDefault();
-                    if (musicBtn) musicBtn.focus();
+                    if (musicBtn2) musicBtn2.focus();
                 } else if (esIzquierda || esArriba) {
                     e.preventDefault();
                     if (logoBtn) logoBtn.focus();
@@ -659,9 +787,6 @@
             else if (img.src.endsWith('ogo.png')) { img.src = 'ogo.jpeg'; }
         }
 
-        var audioPlayer = document.getElementById("audio-player");
-        var reproduciendoIniciado = false;
-
         function ocultarSplash() {
             activarAntiSalvapantallas();
             var splash = document.getElementById('splash-screen');
@@ -671,9 +796,10 @@
                     splash.style.display = 'none';
                 }, 1000);
             }
-            if (audioPlayer && !reproduciendoIniciado) {
+            if (audioPlayer && !reproduciendoIniciado && audioPlayer.src) {
                 audioPlayer.play().then(() => {
                     reproduciendoIniciado = true;
+                    estabaSonandoAntes = true;
                 }).catch(e => console.log("Esperando interacción para audio"));
             }
         }
@@ -682,9 +808,10 @@
 
         document.addEventListener('click', function() {
             activarAntiSalvapantallas();
-            if (audioPlayer && !reproduciendoIniciado) {
+            if (audioPlayer && !reproduciendoIniciado && audioPlayer.src) {
                 audioPlayer.play().then(() => {
                     reproduciendoIniciado = true;
+                    estabaSonandoAntes = true;
                 }).catch(e => {});
             }
         }, { once: true });
@@ -694,18 +821,16 @@
             var btnToggle = document.getElementById("btn-toggle-player");
             if (btnToggle) {
                 btnToggle.addEventListener("click", function() {
-                    widget.classList.toggle("abierto");
+                    abrirCerrarReproductor(true);
                 });
             }
 
             var infoCancion = document.getElementById("info-cancion");
-            var playlist = [];
-            var currentIndex = 0;
 
             async function cargarPlaylist() {
                 try {
                     var folder = (savedMusica || '').trim();
-                    if (!folder || folder === 'pistas/') {
+                    if (!folder) {
                         if (infoCancion) infoCancion.textContent = "Configura ruta en Ajustes";
                         return;
                     }
@@ -719,14 +844,14 @@
                     var data = await res.json();
                     var encontradas = data
                         .map(function(item) { return item.name; })
-                        .filter(function(name) { return name.toLowerCase().endsWith(".mp3"); });
+                        .filter(function(name) { return name && name.toLowerCase().endsWith(".mp3"); });
 
                     if (encontradas.length > 0) {
                         playlist = encontradas;
                         if (infoCancion) infoCancion.textContent = playlist.length + " pistas";
                         cargarCancionAleatoria();
                     } else {
-                        if (infoCancion) infoCancion.textContent = "Sin MP3 en carpetas";
+                        if (infoCancion) infoCancion.textContent = "Sin MP3 en carpeta";
                     }
                 } catch (e) {
                     console.error(e);
@@ -741,13 +866,14 @@
                 
                 if (infoCancion) infoCancion.textContent = nombreArchivo;
                 if (audioPlayer) {
-                    var folder = savedMusica;
+                    var folder = (savedMusica || '').trim();
                     if (!folder.endsWith('/')) folder += '/';
 
                     audioPlayer.src = folder + encodeURIComponent(nombreArchivo);
                     audioPlayer.load();
                     audioPlayer.play().then(() => {
                         reproduciendoIniciado = true;
+                        estabaSonandoAntes = true;
                     }).catch(function(e) {
                         console.log("Autoplay en espera de interacción");
                     });
@@ -755,6 +881,14 @@
             }
 
             if (audioPlayer) {
+                audioPlayer.addEventListener("play", function() {
+                    estabaSonandoAntes = true;
+                });
+                audioPlayer.addEventListener("pause", function() {
+                    if (document.visibilityState === 'visible') {
+                        estabaSonandoAntes = false;
+                    }
+                });
                 audioPlayer.addEventListener("ended", function() {
                     cargarCancionAleatoria();
                 });
